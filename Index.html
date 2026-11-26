@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DocRouter Studio — Google Drive API v3 + PDF TOC</title>
+<style>
+:root {
+--bg: #0f172a;
+--panel: #1e293b;
+--panel-alt: #263349;
+--border: #334155;
+--text: #f1f5f9;
+--muted: #94a3b8;
+--accent: #38bdf8;
+--accent-dark: #0284c7;
+--green: #10b981;
+--green-dark: #059669;
+--amber: #f59e0b;
+--red: #ef4444;
+--purple: #a855f7;
+}
+• { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+background: var(--bg);
+color: var(--text);
+line-height: 1.5;
+min-height: 100vh;
+}
+header {
+background: #0b1120;
+border-bottom: 1px solid var(--border);
+padding: 14px 20px;
+display: flex;
+flex-wrap: wrap;
+justify-content: space-between;
+align-items: center;
+gap: 12px;
+position: sticky;
+top: 0;
+z-index: 50;
+}
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand h1 { font-size: 1.15rem; font-weight: 700; letter-spacing: 0.3px; }
+.badge {
+font-size: 0.72rem;
+padding: 3px 9px;
+border-radius: 999px;
+font-weight: 600;
+background: rgba(16,185,129,0.15);
+color: var(--green);
+border: 1px solid rgba(16,185,129,0.35);
+}
+.badge.warn {
+background: rgba(245,158,11,0.15);
+color: var(--amber);
+border-color: rgba(245,158,11,0.35);
+}
+.drive-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+nav {
+display: flex;
+gap: 6px;
+padding: 12px 20px;
+background: var(--panel);
+border-bottom: 1px solid var(--border);
+overflow-x: auto;
+}
+.tab-btn {
+background: transparent;
+color: var(--muted);
+border: 1px solid transparent;
+padding: 8px 14px;
+border-radius: 8px;
+cursor: pointer;
+font-weight: 600;
+font-size: 0.9rem;
+white-space: nowrap;
+transition: 0.15s;
+}
+.tab-btn:hover { color: var(--text); background: var(--panel-alt); }
+.tab-btn.active {
+background: var(--accent-dark);
+color: #fff;
+border-color: var(--accent);
+}
+.count-pill {
+background: rgba(0,0,0,0.3);
+padding: 1px 7px;
+border-radius: 999px;
+font-size: 0.78rem;
+margin-left: 5px;
+}
+main { max-width: 1200px; margin: 0 auto; padding: 20px; }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+.card {
+background: var(--panel);
+border: 1px solid var(--border);
+border-radius: 12px;
+padding: 18px;
+margin-bottom: 18px;
+}
+.card h2 { font-size: 1.05rem; margin-bottom: 10px; color: var(--accent); }
+.card h3 { font-size: 0.95rem; margin-bottom: 8px; }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+.btn {
+background: var(--accent-dark);
+color: #fff;
+border: none;
+padding: 9px 15px;
+border-radius: 8px;
+cursor: pointer;
+font-weight: 600;
+font-size: 0.88rem;
+display: inline-flex;
+align-items: center;
+gap: 6px;
+transition: 0.15s;
+}
+.btn:hover { filter: brightness(1.1); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-green { background: var(--green-dark); }
+.btn-purple { background: #7e22ce; }
+.btn-amber { background: #b45309; }
+.btn-red { background: #b91c1c; }
+.btn-ghost {
+background: var(--panel-alt);
+border: 1px solid var(--border);
+color: var(--text);
+}
+.btn-sm { padding: 5px 10px; font-size: 0.8rem; }
+input[type="text"], input[type="password"], select, textarea {
+width: 100%;
+background: #0f172a;
+border: 1px solid var(--border);
+color: var(--text);
+padding: 9px 11px;
+border-radius: 8px;
+font-size: 0.9rem;
+font-family: inherit;
+}
+textarea { min-height: 110px; resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.84rem; }
+label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
+.form-row { margin-bottom: 12px; }
+.dropzone {
+border: 2px dashed var(--border);
+border-radius: 12px;
+padding: 20px;
+text-align: center;
+background: rgba(15,23,42,0.55);
+transition: 0.15s;
+}
+.dropzone.dragover { border-color: var(--accent); background: rgba(56,189,248,0.08); }
+.file-input-wrap { margin-top: 10px; }
+input[type="file"] {
+background: var(--panel-alt);
+padding: 8px;
+border-radius: 8px;
+border: 1px solid var(--border);
+color: var(--text);
+max-width: 100%;
+}
+.queue-item, .staging-card, .drive-file-item {
+background: #0f172a;
+border: 1px solid var(--border);
+border-radius: 10px;
+padding: 13px;
+margin-bottom: 12px;
+}
+.row-between { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.tag {
+display: inline-block;
+padding: 2px 8px;
+border-radius: 6px;
+font-size: 0.75rem;
+font-weight: 700;
+background: rgba(56,189,248,0.15);
+color: var(--accent);
+}
+.tag-green { background: rgba(16,185,129,0.18); color: var(--green); }
+.tag-amber { background: rgba(245,158,11,0.18); color: var(--amber); }
+.tag-purple { background: rgba(168,85,247,0.18); color: #d8b4fe; }
+.log-box {
+background: #090d16;
+border: 1px solid var(--border);
+border-radius: 8px;
+padding: 10px 12px;
+font-family: monospace;
+font-size: 0.8rem;
+max-height: 135px;
+overflow-y: auto;
+color: #cbd5e1;
+}
+.log-box div { margin-bottom: 3px; }
+.bilingual-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; }
+@media (max-width: 768px) { .bilingual-grid { grid-template-columns: 1fr; } }
+.toc-box {
+background: #0b1120;
+border: 1px solid var(--border);
+border-radius: 8px;
+padding: 12px;
+margin: 10px 0;
+}
+.toc-item { padding: 4px 0; border-bottom: 1px dashed rgba(51,65,85,0.6); font-size: 0.88rem; }
+.toc-sub { padding-left: 18px; color: var(--muted); font-size: 0.83rem; }
+.alert-warn {
+background: rgba(245,158,11,0.12);
+border: 1px solid rgba(245,158,11,0.4);
+color: #fde68a;
+padding: 10px 14px;
+border-radius: 8px;
+font-size: 0.85rem;
+margin-bottom: 14px;
+}
+.muted { color: var(--muted); font-size: 0.84rem; }
+.flex-gap { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+</style>
+</head>
+<body>
+
+<header>
+<div class="brand">
+<h1>DocRouter Studio</h1>
+<span id="sysStatus" class="badge">System aktywny</span>
+</div>
+<div class="drive-bar">
+<span id="driveAuthBadge" class="badge warn">Dysk Google: Niepołączony</span>
+<button class="btn btn-sm" id="btnDriveConnect" onclick="connectGoogleDrive()">Połącz z Dyskiem Google</button>
+<button class="btn btn-sm btn-green" id="btnDriveSyncDown" onclick="syncRepoFromDrive()" disabled>Pobierz bazę z Dysku</button>
+<button class="btn btn-sm btn-purple" id="btnDrivePushAll" onclick="pushAllToDrive()" disabled>Zapisz PDF i bazę na Dysku</button>
+</div>
+</header>
+
+<nav>
+<button class="tab-btn active" data-tab="tab-import" onclick="switchTab('tab-import')">1. Import (Lokalny + Dysk) <span class="count-pill" id="cntQueue">0</span></button>
+<button class="tab-btn" data-tab="tab-staging" onclick="switchTab('tab-staging')">2. Poczekalnia i Spis Treści <span class="count-pill" id="cntStaging">0</span></button>
+<button class="tab-btn" data-tab="tab-repo" onclick="switchTab('tab-repo')">3. Dokumenty PDF <span class="count-pill" id="cntRepo">0</span></button>
+<button class="tab-btn" data-tab="tab-settings" onclick="switchTab('tab-settings')">4. Opcje i Dysk Google</button>
+</nav>
+
+<main>
+<div id="protocolWarning" class="alert-warn" style="display:none;">
+Uruchomiłeś aplikację bezpośrednio z dysku (<code>file://</code>). Praca lokalna i eksport PDF działają normalnie, ale autoryzacja <strong>Google Drive API v3 (OAuth 2.0)</strong> wymaga uruchomienia strony przez lokalny serwer (<code>http://localhost</code>) lub hosting <code>https://</code>.
+</div>
+
+<!-- ZAKŁADKA 1: IMPORT -->
+<section id="tab-import" class="tab-panel active">
+<div class="grid-2">
+<div class="card">
+<h2>A. Import z Dysku Google (Folder źródłowy)</h2>
+<p class="muted" style="margin-bottom:10px;">Pobiera pliki źródłowe (Dokumenty Google, <code>.txt</code>, <code>.md</code>, <code>.json</code>, <code>.pdf</code>, <code>.docx</code>, skrypty) ze wskazanego folderu wejściowego na Dysku Google.</p>
+<div class="form-row">
+<label>Folder źródłowy na Dysku Google</label>
+<div class="flex-gap">
+<select id="driveSourceFolderSelect" style="flex:1;" onchange="saveSettingsFromSelects()">
+<option value="">-- Najpierw połącz z Dyskiem Google --</option>
+</select>
+<button class="btn btn-ghost btn-sm" onclick="refreshDriveFolders()" id="btnRefreshFolders1" disabled>Odśwież foldery</button>
+</div>
+</div>
+<div class="flex-gap">
+<button class="btn" id="btnListDriveSource" onclick="listSourceFilesFromDrive()" disabled>Skanuj folder źródłowy</button>
+<button class="btn btn-green" id="btnImportAllDriveSource" onclick="importAllDriveSourceFiles()" disabled>Wczytaj wszystkie do kolejki</button>
+</div>
+<div id="driveSourceList" style="margin-top:12px;"></div>
+</div>
+
+<div class="card">
+<h2>B. Import lokalny (wiele plików) lub tekst</h2>
+<div class="dropzone" id="dropzone">
+<strong>Przeciągnij i upuść pliki tutaj</strong>
+<p class="muted">Obsługiwane: .txt, .md, .json, .pdf, .docx, .py, .js, .sql, .csv</p>
+<div class="file-input-wrap">
+<input type="file" id="localFileInput" multiple onchange="handleLocalFiles(this.files)">
+</div>
+</div>
+<div class="form-row" style="margin-top:12px;">
+<label>Lub wklej surową notatkę / tekst utworu / prompt</label>
+<textarea id="manualNoteInput" placeholder="Wklej tutaj treść notatki, prompt graficzny, skrypt albo pełną lirykę utworu ze znacznikami [Verse], [Chorus]..."></textarea>
+</div>
+<div class="flex-gap">
+<button class="btn" onclick="addManualNoteToQueue()">Dodaj tekst do kolejki</button>
+<button class="btn btn-ghost" onclick="loadDemoNotes()">Załaduj przykładowe notatki (Demo)</button>
+</div>
+</div>
+</div>
+
+<div class="card">
+<div class="row-between" style="margin-bottom:10px;">
+<h2>Kolejka plików do analizy (<span id="queueHeaderCount">0</span>)</h2>
+<div class="flex-gap">
+<button class="btn btn-green" onclick="analyzeQueue('local')">Analizuj wszystkie lokalnie (Szybko / Offline)</button>
+<button class="btn btn-purple" onclick="analyzeQueue('ai')">Analizuj przez AI Gemini (+ tłumaczenie PL/EN)</button>
+<button class="btn btn-ghost btn-sm" onclick="clearQueue()">Wyczyść kolejkę</button>
+</div>
+</div>
+<div id="queueContainer"><p class="muted">Kolejka jest pusta. Wczytaj pliki z Dysku Google, z dysku lokalnego lub wklej tekst.</p></div>
+</div>
+
+<div class="card">
+<div class="row-between" style="margin-bottom:6px;">
+<h3>Dziennik operacji</h3>
+<button class="btn btn-ghost btn-sm" onclick="clearLog()">Wyczyść dziennik</button>
+</div>
+<div class="log-box" id="activityLog"></div>
+</div>
+</section>
+
+<!-- ZAKŁADKA 2: POCZEKALNIA -->
+<section id="tab-staging" class="tab-panel">
+<div class="card">
+<div class="row-between">
+<div>
+<h2>Poczekalnia — weryfikacja i przypisanie do Spisu Treści</h2>
+<p class="muted">Sprawdź rozpoznaną kategorię, popraw treść oraz zdecyduj, czy utworzyć <strong>nowy punkt główny w Spisie Treści</strong>, czy dopisać notatkę <strong>pod istniejący punkt</strong>.</p>
+</div>
+<div class="flex-gap">
+<button class="btn btn-green" onclick="approveAllStaging()">Zatwierdź wszystkie do Dokumentów PDF</button>
+<button class="btn btn-ghost btn-sm" onclick="clearStaging()">Odrzuć wszystkie</button>
+</div>
+</div>
+</div>
+<div id="stagingContainer"><p class="muted">Brak pozycji w poczekalni. Przeanalizuj pliki w zakładce 1.</p></div>
+</section>
+
+<!-- ZAKŁADKA 3: DOKUMENTY PDF -->
+<section id="tab-repo" class="tab-panel">
+<div class="card">
+<div class="row-between">
+<div>
+<h2>Docelowe Dokumenty PDF i Spis Treści</h2>
+<p class="muted">Każdy dokument posiada automatyczny Spis Treści z klikalnymi odsyłaczami oraz pełną obsługę polskich znaków.</p>
+</div>
+<div class="flex-gap">
+<button class="btn btn-purple" id="btnPushAllRepoTab" onclick="pushAllToDrive()" disabled>Wyślij wszystkie PDF na Dysk Google</button>
+</div>
+</div>
+</div>
+<div id="repoContainer"></div>
+</section>
+
+<!-- ZAKŁADKA 4: OPCJE I DYSK GOOGLE -->
+<section id="tab-settings" class="tab-panel">
+<div class="grid-2">
+<div class="card">
+<h2>Konfiguracja Google Drive API v3 (OAuth 2.0)</h2>
+<div class="form-row">
+<label>Google OAuth 2.0 Client ID</label>
+<input type="text" id="cfgClientId" placeholder="1234567890-xxxxxxxx.apps.googleusercontent.com" onchange="saveSettings()">
+</div>
+<div class="flex-gap" style="margin-bottom:14px;">
+<button class="btn" onclick="connectGoogleDrive()">Autoryzuj / Odśwież sesję Google</button>
+<button class="btn btn-ghost" onclick="refreshDriveFolders()" id="btnRefreshFolders2" disabled>Pobierz listę folderów z Dysku</button>
+</div>
+<div class="form-row">
+<label>Folder ŹRÓDŁOWY (skąd aplikacja czyta notatki i pliki)</label>
+<select id="cfgSourceFolder" onchange="saveSettings()">
+<option value="">-- Wybierz folder źródłowy po połączeniu --</option>
+</select>
+</div>
+<div class="form-row">
+<label>Folder DOCELOWY (gdzie zapisywane są pliki PDF oraz repozytorium JSON)</label>
+<select id="cfgTargetFolder" onchange="saveSettings()">
+<option value="">-- Wybierz folder docelowy po połączeniu --</option>
+</select>
+</div>
+<div class="form-row">
+<label>Utwórz nowy folder na Dysku Google</label>
+<div class="flex-gap">
+<input type="text" id="newDriveFolderName" placeholder="np. DocRouter_PDF" style="flex:1;">
+<button class="btn btn-green" onclick="createFolderOnDrive()" id="btnCreateFolder" disabled>Utwórz folder</button>
+</div>
+</div>
+</div>
+
+<div class="card">
+<h2>Silnik AI Gemini i Plik Roboczy</h2>
+<div class="form-row">
+<label>Klucz API Google Gemini (opcjonalny — do zaawansowanej analizy i tłumaczenia PL/EN)</label>
+<input type="password" id="cfgGeminiKey" placeholder="AIzaSy..." onchange="saveSettings()">
+</div>
+<div class="form-row">
+<label>
+<input type="checkbox" id="cfgSplitMusic" checked onchange="saveSettings()">
+Automatycznie rozdzielaj mieszane notatki muzyczne na osobny Prompt Stylu oraz czysty Tekst Piosenki (PL + EN)
+</label>
+</div>
+<hr style="border-color:var(--border); margin:14px 0;">
+<h3>Plik roboczy (kopia lokalna JSON)</h3>
+<p class="muted" style="margin-bottom:10px;">Zapisuje całą strukturę Spisu Treści, wszystkie kategorie i wpisy w przenośnym pliku <code>repozytorium_robocze.json</code>.</p>
+<div class="flex-gap">
+<button class="btn" onclick="exportWorkspaceJson()">Pobierz plik roboczy (.json)</button>
+<label class="btn btn-ghost" style="margin:0; cursor:pointer;">
+Wczytaj plik roboczy (.json)
+<input type="file" accept=".json" style="display:none;" onchange="importWorkspaceJson(this.files[0])">
+</label>
+</div>
+<hr style="border-color:var(--border); margin:14px 0;">
+<button class="btn btn-red btn-sm" onclick="resetAllData()">Wyczyść całą pamięć aplikacji</button>
+</div>
+</div>
+
+<div class="card">
+<h2>Docelowe pliki PDF (Kategorie)</h2>
+<p class="muted" style="margin-bottom:10px;">Poniższe pliki PDF są tworzone i aktualizowane na Dysku Google oraz przy eksporcie lokalnym.</p>
+<div id="categoriesList"></div>
+<div class="flex-gap" style="margin-top:12px;">
+<input type="text" id="newCatTitle" placeholder="Nazwa nowego dokumentu (np. NOTATKI PROJEKTOWE)" style="max-width:360px;">
+<button class="btn btn-green" onclick="addCustomCategory()">Dodaj nowy dokument PDF</button>
+</div>
+</div>
+</section>
+</main>
+
+<!-- Google Identity Services (OAuth 2.0) -->
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<!-- pdfmake (generowanie PDF z obsługą UTF-8 i klikalnym Spisem Treści) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/pdfmake.min.js" async defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/vfs_fonts.js" async defer></script>
+
+<script>
+// ==========================================
+// 1. BEZPIECZNA PAMIĘĆ I STAN APLIKACJI
+// ==========================================
+const SafeStore = {
+mem: {},
+get(k, fallback) {
+try {
+const v = localStorage.getItem(k);
+return v ? JSON.parse(v) : fallback;
+} catch (e) {
+return this.mem[k] !== undefined ? this.mem[k] : fallback;
+}
+},
+set(k, val) {
+this.mem[k] = val;
+try { localStorage.setItem(k, JSON.stringify(val)); } catch (e) {}
+}
+};
+
+const DEFAULT_CATEGORIES = [
+{ id: 'CAT_SYS', title: 'INSTRUKCJE SYSTEMOWE - skrypty', fileName: 'INSTRUKCJE_SYSTEMOWE_-_skrypty.pdf', isLyrics: false },
+{ id: 'CAT_GFX', title: 'PROMPTY GRAFICZNE I FILMOWE', fileName: 'PROMPTY_GRAFICZNE_I_FILMOWE.pdf', isLyrics: false },
+{ id: 'CAT_MUS', title: 'PROMPTY I STYLE MUZYCZNE', fileName: 'PROMPTY_I_STYLE_MUZYCZNE.pdf', isLyrics: false },
+{ id: 'CAT_LYR', title: 'TEKSTY PIOSENEK', fileName: 'TEKSTY_PIOSENEK.pdf', isLyrics: true }
+];
+
+let state = {
+settings: SafeStore.get('dr_settings_v4', {
+clientId: '',
+sourceFolderId: '',
+targetFolderId: '',
+geminiKey: '',
+splitMusic: true
+}),
+categories: SafeStore.get('dr_categories_v4', DEFAULT_CATEGORIES),
+// repo[catId] = [ { id, title, createdAt, entries: [ { id, subtitle, content, contentEn, sourceFile, updatedAt } ] } ]
+repo: SafeStore.get('dr_repo_v4', {}),
+queue: [],
+staging: [],
+drive: {
+accessToken: null,
+tokenExpiry: 0,
+folders: [],
+sourceFiles: []
+}
+};
+
+function persistAll() {
+SafeStore.set('dr_settings_v4', state.settings);
+SafeStore.set('dr_categories_v4', state.categories);
+SafeStore.set('dr_repo_v4', state.repo);
+updateCounters();
+}
+
+function logMsg(msg, type = 'info') {
+const box = document.getElementById('activityLog');
+if (!box) return;
+const time = new Date().toLocaleTimeString('pl-PL');
+const color = type === 'err' ? '#f87171' : type === 'ok' ? '#34d399' : '#93c5fd';
+const div = document.createElement('div');
+div.innerHTML = <span style="color:#64748b"&gt;[${time}]</span> <span style="color:${color}"&gt;${escapeHtml(msg)}&lt;/span>;
+box.prepend(div);
+}
+
+function clearLog() {
+document.getElementById('activityLog').innerHTML = '';
+}
+
+function escapeHtml(s) {
+return String(s || '').replace(/&/g,'&').replace(/</g,'<').replace(/>/g,'>').replace(/"/g,'"');
+}
+
+function switchTab(tabId) {
+document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
+document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === tabId));
+if (tabId === 'tab
